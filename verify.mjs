@@ -198,6 +198,33 @@ try {
   throw new Error(`无法加载 React（${reactEntry}）：${error.message}`);
 }
 
+// 最小 DOM / window 桩
+const makeEl = (tag) => {
+  const elListeners = {};
+  return {
+    tagName: String(tag).toUpperCase(), children: [], dataset: {}, style: {}, attributes: {},
+    appendChild(c) { this.children.push(c); c.parentElement = this; return c; },
+    removeChild(c) { this.children = this.children.filter((x) => x !== c); return c; },
+    remove() { if (this.parentElement !== undefined) this.parentElement.removeChild(this); },
+    setAttribute(k, v) { this.attributes[k] = v; },
+    removeAttribute(k) { delete this.attributes[k]; },
+    focus() {},
+    addEventListener(type, fn) { (elListeners[type] ??= []).push(fn); },
+    removeEventListener(type, fn) { elListeners[type] = (elListeners[type] ?? []).filter((x) => x !== fn); },
+    fire(type, ev) {
+      const event = {
+        defaultPrevented: false,
+        preventDefault() { this.defaultPrevented = true; },
+        stopPropagation() {},
+        ...ev,
+      };
+      (elListeners[type] ?? []).slice().forEach((fn) => fn(event));
+      return event;
+    },
+    querySelector() { return null; },
+  };
+};
+
 // ── 极简 reconciler：递归展开函数组件，per-component hook 作用域 ──────────
 function createRuntime(React) {
   const frames = new Map();
@@ -268,10 +295,16 @@ function createRuntime(React) {
       touched.push(f);
       return expand(out, fkey);
     }
-    // host element：递归展开其 children
+    // host element：绑定 ref（供 stageRef / closeRef 等 effect 使用）并递归展开其 children
+    if (node.ref !== null && typeof node.ref === "object" && "current" in node.ref && node.ref.current === null) {
+      node.ref.current = makeEl(type);
+    }
     const children = node.props?.children;
     if (children === undefined) return node;
-    return React.createElement(type, { ...node.props, children: expand(children, keyPath) });
+    const nextProps = node.ref != null
+      ? { ...node.props, ref: node.ref, children: expand(children, keyPath) }
+      : { ...node.props, children: expand(children, keyPath) };
+    return React.createElement(type, nextProps);
   }
 
   return {
@@ -299,17 +332,6 @@ function createRuntime(React) {
   };
 }
 
-// 最小 DOM / window 桩
-const makeEl = (tag) => ({
-  tagName: String(tag).toUpperCase(), children: [], dataset: {}, style: {}, attributes: {},
-  appendChild(c) { this.children.push(c); c.parentElement = this; return c; },
-  removeChild(c) { this.children = this.children.filter((x) => x !== c); return c; },
-  remove() { if (this.parentElement !== undefined) this.parentElement.removeChild(this); },
-  setAttribute(k, v) { this.attributes[k] = v; },
-  removeAttribute(k) { delete this.attributes[k]; },
-  addEventListener() {}, removeEventListener() {},
-  querySelector() { return null; },
-});
 const listeners = {};
 const docListeners = {};
 const markdownButtons = [];
@@ -729,5 +751,87 @@ assert.ok(sidebarAddresses.at(-1).endsWith("preview_hero.png"), `侧栏地址应
 standaloneRender.element.props.onClose();
 assert.equal(standaloneRender, null, "关闭交付图片 Lightbox 时应卸载 root");
 console.log("✅ 3/3g 交付图片通过（整卡点击 + 默认应用 / 关联应用 / 侧栏 / 定位）");
+
+// ── 3h) 滚轮与触控板缩放灵敏度：连续指数缩放 + deltaMode 归一化 + 限幅 ──
+const SESSION_WHEEL = "session-wheel";
+const wheelProps = {
+  toolName: "read_image", block: makeBlock("call-wheel", [att("att-w", "wheel.png")]),
+  cwd: "/tmp", home: "/root", openFile() {}, inspect: undefined, t, sessionId: SESSION_WHEEL, loadImage,
+};
+let wtree = await runtime.render(ReadImageRow, wheelProps);
+FIND(wtree, (n) => cls(n, "dip-frame"))[0].props.onClick();
+wtree = await runtime.render(ReadImageRow, wheelProps);
+// createRuntime 跨测试用例复用同一组 hook frame，3c 留在 800% 未复位，这里显式复位到 100%
+win.fire("keydown", { key: "0" });
+wtree = await runtime.render(ReadImageRow, wheelProps);
+
+const stageNode = () => FIND(wtree, (n) => cls(n, "dip-stage"))[0];
+const stageEl = () => stageNode().ref.current;
+const readScale = () => {
+  const m = /scale\(([^)]+)\)/.exec(String(FIND(wtree, (n) => cls(n, "dip-image"))[0].props.style.transform));
+  assert.ok(m !== null, "dip-image transform 应包含 scale(...)");
+  return Number(m[1]);
+};
+
+// 1) deltaY === 0（如纯横向滚动）不应改变缩放倍率
+const zeroEv = stageEl().fire("wheel", { deltaY: 0, deltaMode: 0 });
+assert.equal(zeroEv.defaultPrevented, true, "wheel 事件应调用 preventDefault 阻止背景滚动");
+wtree = await runtime.render(ReadImageRow, wheelProps);
+assert.equal(readScale(), 1, "deltaY === 0 时缩放倍率应保持为 1");
+assert.ok(!cls(stageNode(), "dip-stage--wheeling"), "未产生有效缩放时不应进入 wheeling 态");
+
+// 2) 小幅平滑滚轮（如触控板 deltaY = -4）缩放温和，不再直接跳到 1.25
+stageEl().fire("wheel", { deltaY: -4, deltaMode: 0 });
+wtree = await runtime.render(ReadImageRow, wheelProps);
+const gentleZoom = readScale();
+assert.ok(gentleZoom > 1 && gentleZoom < 1.02, `小幅滚轮应温和放大（1 < zoom < 1.02），实际=${gentleZoom}`);
+assert.ok(cls(stageNode(), "dip-stage--wheeling"), "滚轮缩放期间应添加 dip-stage--wheeling 禁用 CSS transition 拖影");
+
+// 150ms 后应自动退出 wheeling 态
+await new Promise((r) => setTimeout(r, 180));
+wtree = await runtime.render(ReadImageRow, wheelProps);
+assert.ok(!cls(stageNode(), "dip-stage--wheeling"), "停滚后应移除 dip-stage--wheeling 恢复过渡动画");
+
+// 3) 复位后测试标准滚轮（deltaY: -100 后再 +100）应合理缩放并精确可逆复位回 1
+win.fire("keydown", { key: "0" });
+wtree = await runtime.render(ReadImageRow, wheelProps);
+assert.equal(readScale(), 1);
+stageEl().fire("wheel", { deltaY: -100, deltaMode: 0 });
+wtree = await runtime.render(ReadImageRow, wheelProps);
+const stepZoom = readScale();
+assert.ok(stepZoom > 1.15 && stepZoom < 1.17, `标准滚轮(-100)单格应放大到约 1.16，实际=${stepZoom}`);
+stageEl().fire("wheel", { deltaY: 100, deltaMode: 0 });
+wtree = await runtime.render(ReadImageRow, wheelProps);
+assert.ok(Math.abs(readScale() - 1) < 1e-6, `反向滚动(+100)应精确复位回 1，实际=${readScale()}`);
+
+// 4) 行模式（deltaMode: 1）按 16px/line 换算：-3 行等价于 -48px
+stageEl().fire("wheel", { deltaY: -3, deltaMode: 1 });
+wtree = await runtime.render(ReadImageRow, wheelProps);
+const lineZoom = readScale();
+assert.ok(Math.abs(lineZoom - Math.exp(48 * 0.0015)) < 1e-6, `deltaMode=1 应按 16px/行换算，实际=${lineZoom}`);
+
+// 5) 双指捏合（ctrlKey: true）使用更高捏合灵敏度
+win.fire("keydown", { key: "0" });
+wtree = await runtime.render(ReadImageRow, wheelProps);
+stageEl().fire("wheel", { deltaY: -10, deltaMode: 0, ctrlKey: true });
+wtree = await runtime.render(ReadImageRow, wheelProps);
+const pinchZoom = readScale();
+assert.ok(Math.abs(pinchZoom - Math.exp(10 * 0.008)) < 1e-6, `ctrlKey=true 双指捏合应使用捏合系数，实际=${pinchZoom}`);
+
+// 6) 超大 deltaY（如 -1000）应限幅到 120px，单次放大不超过 Math.exp(120 * 0.0015)
+win.fire("keydown", { key: "0" });
+wtree = await runtime.render(ReadImageRow, wheelProps);
+stageEl().fire("wheel", { deltaY: -1000, deltaMode: 0 });
+wtree = await runtime.render(ReadImageRow, wheelProps);
+const clampedZoom = readScale();
+assert.ok(
+  clampedZoom <= Math.exp(120 * 0.0015) + 1e-6,
+  `超大 deltaY 单次缩放应受限幅保护，实际=${clampedZoom}`,
+);
+
+win.fire("keydown", { key: "Escape" });
+wtree = await runtime.render(ReadImageRow, wheelProps);
+assert.equal(FIND(wtree, (n) => cls(n, "dip-backdrop")).length, 0, "Esc 应关闭滚轮测试 Lightbox");
+console.log("✅ 3/3h 滚轮与触控板缩放通过（deltaY=0 忽略 / 小位移温和缩放 / 反向可逆 / 行模式 / 捏合 / 限幅）");
 
 console.log("\n✅ dsh-image-preview self-check passed (3/3)");
