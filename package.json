@@ -1,7 +1,7 @@
 {
   "name": "@alger-ai/dsh-image-preview",
-  "description": "Image preview in the dsh session: read_image, user-sent, assistant/Markdown/present images, and a full-size lightbox with zoom, rotate, pan, download, file actions, and cross-image navigation",
-  "version": "0.6.5",
+  "description": "Enhance dsh official ImageLightbox with smooth zoom, pan, rotate, and keyboard shortcuts while keeping all native interactions intact",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "main": "lib/index.js",
@@ -25,14 +25,9 @@
   },
   "license": "MIT",
   "engines": {
-    "dsh": ">=0.1.5-rc.2 <0.3.0-0"
-  },
-  "devDependencies": {
-    "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "dsh": ">=0.2.0-0 <0.4.0-0"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.1",
-    "react": ">=18"
+    "@deepseek-ai/cordis": "^4.0.1"
   }
 }
