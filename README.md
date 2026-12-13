@@ -61,7 +61,7 @@ Open the in-app **Plugins** page, install `mipawn/dsh-image-preview` from GitHub
 dsh plugin --profile desktop add 'github:mipawn/dsh-image-preview'
 ```
 
-Then enable `"@alger-ai/dsh-image-preview"` in the Plugins page (or add it to `dsh.profile.bundles` in `~/.dsh/profiles/desktop/package.json`) and restart.
+Then enable `"dsh-image-preview"` in the Plugins page (or add it to `dsh.profile.bundles` in `~/.dsh/profiles/desktop/package.json`) and restart.
 
 ### CLI web
 
@@ -69,7 +69,7 @@ Then enable `"@alger-ai/dsh-image-preview"` in the Plugins page (or add it to `d
 dsh plugin --profile web add 'github:mipawn/dsh-image-preview'
 ```
 
-Append `"@alger-ai/dsh-image-preview"` to `dsh.profile.bundles` in `~/.dsh/profiles/web/package.json`, restart `dsh web`, and refresh.
+Append `"dsh-image-preview"` to `dsh.profile.bundles` in `~/.dsh/profiles/web/package.json`, restart `dsh web`, and refresh.
 
 ### Local development
 
@@ -78,7 +78,7 @@ cd ~/.dsh/profiles/desktop   # or ~/.dsh/profiles/web
 pnpm add link:/path/to/dsh-image-preview
 ```
 
-Add `"@alger-ai/dsh-image-preview"` to `dsh.profile.bundles`, restart, and refresh.
+Add `"dsh-image-preview"` to `dsh.profile.bundles`, restart, and refresh.
 
 ## Development
 

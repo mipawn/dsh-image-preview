@@ -63,7 +63,7 @@ dsh 的桌面 App 和 CLI Web 使用不同 profile，按实际运行方式选择
 dsh plugin --profile desktop add 'github:mipawn/dsh-image-preview'
 ```
 
-`add` 只安装依赖，不会自动启用 bundle。请在插件页启用，或把 `"@alger-ai/dsh-image-preview"` 追加到 `~/.dsh/profiles/desktop/package.json` 的 `dsh.profile.bundles`，然后重启 App 并刷新页面。
+`add` 只安装依赖，不会自动启用 bundle。请在插件页启用，或把 `"dsh-image-preview"` 追加到 `~/.dsh/profiles/desktop/package.json` 的 `dsh.profile.bundles`，然后重启 App 并刷新页面。
 
 ### CLI Web
 
@@ -71,7 +71,7 @@ dsh plugin --profile desktop add 'github:mipawn/dsh-image-preview'
 dsh plugin --profile web add 'github:mipawn/dsh-image-preview'
 ```
 
-将 `"@alger-ai/dsh-image-preview"` 追加到 `~/.dsh/profiles/web/package.json` 的 `dsh.profile.bundles`，重启 `dsh web` 并刷新页面。
+将 `"dsh-image-preview"` 追加到 `~/.dsh/profiles/web/package.json` 的 `dsh.profile.bundles`，重启 `dsh web` 并刷新页面。
 
 ### 本地开发
 
@@ -80,7 +80,7 @@ cd ~/.dsh/profiles/desktop   # 或 ~/.dsh/profiles/web
 pnpm add link:/path/to/dsh-image-preview
 ```
 
-将 `"@alger-ai/dsh-image-preview"` 加入 `dsh.profile.bundles`，重启并刷新页面。
+将 `"dsh-image-preview"` 加入 `dsh.profile.bundles`，重启并刷新页面。
 
 ## 开发与自检
 

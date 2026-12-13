@@ -1,7 +1,7 @@
 {
-  "name": "@alger-ai/dsh-image-preview",
+  "name": "dsh-image-preview",
   "description": "Enhance dsh official ImageLightbox with smooth zoom, pan, rotate, and keyboard shortcuts while keeping all native interactions intact",
-  "version": "0.7.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "main": "lib/index.js",
@@ -9,6 +9,14 @@
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
     "./package.json": "./package.json"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mipawn/dsh-image-preview.git"
+  },
+  "homepage": "https://github.com/mipawn/dsh-image-preview#readme",
+  "bugs": {
+    "url": "https://github.com/mipawn/dsh-image-preview/issues"
   },
   "dsh": {
     "bundle": {

@@ -308,7 +308,7 @@ globalThis.document = undefined;
 await import(pathToFileURL(path.join(root, "lib/client.js")).href);
 
 assert.ok(loadedSpec, "lib/client.js 必须调用 window.__ModuleLoader__.load({ id, factory })");
-assert.equal(loadedSpec.id, "@alger-ai/dsh-image-preview", "id 必须等于 bundle 名");
+assert.equal(loadedSpec.id, "dsh-image-preview", "id 必须等于 bundle 名");
 assert.equal(typeof loadedSpec.factory, "function", "factory 必须是函数");
 
 const plugin = loadedSpec.factory((id) => {
@@ -319,11 +319,11 @@ assert.deepEqual(plugin.inject, [], "inject 应为空数组，避免强依赖已
 console.log("✅ 1/4 自注册契约通过 (零 React / 零外部依赖)");
 
 // ── 2) Manifest 与 0.3.0-rc.1 兼容校验 ──────────────────────────────────
-assert.equal(pkg.name, "@alger-ai/dsh-image-preview");
+assert.equal(pkg.name, "dsh-image-preview");
 assert.ok(pkg.engines?.dsh?.includes("<0.4.0-0"), "engines.dsh 必须覆盖 0.3.x（例如 <0.4.0-0）");
 assert.ok(!pkg.peerDependencies?.react, "peerDependencies 不应再声明 react");
-assert.ok(patchYml.includes("@alger-ai/dsh-image-preview"), "cordis.patch.yml 必须指向本包");
-console.log(`✅ 2/4 Manifest 校验通过 (version=${pkg.version}, engines.dsh="${pkg.engines.dsh}")`);
+assert.ok(patchYml.includes("name: 'dsh-image-preview'"), "cordis.patch.yml 必须指向 dsh-image-preview");
+console.log(`✅ 2/4 Manifest 校验通过 (name=${pkg.name}, version=${pkg.version}, engines.dsh="${pkg.engines.dsh}")`);
 
 // ── 3) DOM 精准识别、防误伤与交互测试 ───────────────────────────────────
 const harness = createDomHarness();
@@ -332,44 +332,26 @@ globalThis.MutationObserver = harness.MutationObserver;
 Object.assign(globalThis.window, harness.win);
 
 const cleanups = [];
-const childCleanups = [];
-let localeRegisteredCount = 0;
-let localeActiveCount = 0;
-const fakeLocaleService = {
-  register() {
-    localeRegisteredCount += 1;
-    localeActiveCount += 1;
-    return () => { localeActiveCount -= 1; };
+// 严格复刻 Cordis 4.2 Context Proxy：未注入的服务属性访问即抛 "cannot get property ... without inject"
+const strictCtx = new Proxy(
+  {
+    effect(fn) {
+      const dispose = fn();
+      if (typeof dispose === "function") cleanups.push(dispose);
+    },
   },
-  bind() {
-    return (key) => ({ toolbar: "图片工具栏", zoomOut: "缩小 (-)", zoomIn: "放大 (+)", zoomReset: "重置视图 (0)", rotateLeft: "逆时针旋转 90° (,)", rotateRight: "顺时针旋转 90° (.)" }[key] ?? key);
+  {
+    get(target, prop, receiver) {
+      if (prop in target) return Reflect.get(target, prop, receiver);
+      throw new Error(`cannot get property "${String(prop)}" without inject`);
+    },
   },
-};
-const ctx = {
-  effect(fn) {
-    const dispose = fn();
-    if (typeof dispose === "function") cleanups.push(dispose);
-  },
-  inject(deps, cb) {
-    assert.deepEqual(deps, ["locale"]);
-    const childCtx = {
-      locale: fakeLocaleService,
-      effect(fn) {
-        const dispose = fn();
-        if (typeof dispose === "function") childCleanups.push(dispose);
-      },
-    };
-    cb(childCtx);
-    return { dispose() { while (childCleanups.length) childCleanups.pop()(); } };
-  },
-};
-const applyReturn = plugin.apply(ctx);
+);
+const applyReturn = plugin.apply(strictCtx);
 assert.equal(applyReturn, undefined, "有 ctx.effect 时 apply() 不应重复返回 teardown");
-assert.equal(cleanups.length, 1, "主 ctx.effect 应只注册一次 teardown（locale 由 childCtx 管理）");
-assert.equal(localeRegisteredCount, 1);
-assert.equal(localeActiveCount, 1);
+assert.equal(cleanups.length, 1, "主 ctx.effect 应只注册一次 teardown");
 
-const styleEl = harness.doc.querySelector('style[data-plugin-css="@alger-ai/dsh-image-preview"]');
+const styleEl = harness.doc.querySelector('style[data-plugin-css="dsh-image-preview"]');
 assert.ok(styleEl, "应注入插件样式");
 assert.ok(
   styleEl.textContent.includes('[data-dip-image="true"][data-dip-zoomable="true"]{cursor:grab;-webkit-user-drag:none}'),
@@ -569,26 +551,24 @@ assert.ok(lb2.backdrop.querySelector('[data-dip-toolbar="true"]'));
 lb2.backdrop.querySelector('[data-dip-action="zoom-in"]').dispatchEvent("click");
 lb2.img.dispatchEvent("pointerdown", { button: 0, clientX: 20, clientY: 20, pointerId: 5 });
 assert.deepEqual(lb2.img.capturedPointerIds, [5]);
-while (childCleanups.length) childCleanups.pop()();
-assert.equal(localeActiveCount, 0, "childCtx 卸载后应清理 locale 注册");
 for (const fn of cleanups.reverse()) fn();
 assert.deepEqual(lb2.img.capturedPointerIds, [], "插件 dispose 时必须释放未结束的 PointerCapture");
 assert.equal(harness.win.listenerCount("keydown"), 0, "插件 dispose 后必须解绑所有全局监听");
 assert.equal(lb2.backdrop.querySelector('[data-dip-toolbar="true"]'), null, "插件 dispose 后应移除注入的工具条");
-assert.equal(harness.doc.querySelector('style[data-plugin-css="@alger-ai/dsh-image-preview"]'), null, "插件 dispose 后应移除注入样式");
+assert.equal(harness.doc.querySelector('style[data-plugin-css="dsh-image-preview"]'), null, "插件 dispose 后应移除注入样式");
 
-// 无 locale 服务时，根据 documentElement.lang 自动回退中英文文案
-harness.doc.documentElement.lang = "en-US";
-const fallbackCleanups = [];
-const fallbackTeardown = plugin.apply({
+// documentElement.lang 切英文时，无需 locale 服务即可自动使用英文文案
+harness.doc.documentElement.lang = "en";
+const enCleanups = [];
+const enTeardown = plugin.apply({
   effect(fn) {
     const d = fn();
-    if (typeof d === "function") fallbackCleanups.push(d);
+    if (typeof d === "function") enCleanups.push(d);
   },
 });
-assert.equal(fallbackTeardown, undefined);
+assert.equal(enTeardown, undefined);
 const lb3 = buildOfficialLightbox(harness.doc, "blob:test-image-4");
 harness.doc.body.appendChild(lb3.backdrop);
 assert.equal(lb3.backdrop.querySelector('[data-dip-toolbar="true"]').getAttribute("aria-label"), "Image tools");
-for (const fn of fallbackCleanups.reverse()) fn();
+for (const fn of enCleanups.reverse()) fn();
 console.log("✅ 4/4 生命周期清理契约通过");
