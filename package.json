@@ -1,7 +1,7 @@
 {
   "name": "dsh-image-preview",
   "description": "Enhance dsh official ImageLightbox with smooth zoom, pan, rotate, and keyboard shortcuts while keeping all native interactions intact",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "main": "lib/index.js",
@@ -33,7 +33,7 @@
   },
   "license": "MIT",
   "engines": {
-    "dsh": ">=0.2.0-0 <0.4.0-0"
+    "dsh": ">=0.2.0-0 <0.5.0-0"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.1"

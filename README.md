@@ -4,7 +4,7 @@
 
 **Non-intrusive zoom, pan, and rotate enhancement for dsh (DeepSeek Harness) official `ImageLightbox`.**
 
-dsh `0.3.x` already ships native session thumbnails, context menus (copy image / download / save as / open with app), image drag-out export, and a zoomable sidebar image previewer—while the session `ImageLightbox` modal still lacks zoom, pan, and rotation. Instead of shadowing any slots or hijacking clicks, this plugin **observes and enhances the official `ImageLightbox` directly**, keeping every native feature intact.
+dsh `0.3.x / 0.4.x` already ships native session thumbnails, context menus (copy image / download / save as / open with app), image drag-out export, and a zoomable sidebar image previewer—while the session `ImageLightbox` modal still lacks zoom, pan, and rotation. Instead of shadowing any slots or hijacking clicks, this plugin **observes and enhances the official `ImageLightbox` directly**, keeping every native feature intact.
 
 ## Features
 
@@ -15,7 +15,7 @@ dsh `0.3.x` already ships native session thumbnails, context menus (copy image /
 | ✋ **Pan while zoomed** | Drag with the primary mouse button when magnified; keeps native drag-out at 100% and never intercepts right-clicks (native context menu stays intact) |
 | ↻ **90° rotation** | Toolbar ↺ / ↻ buttons or `,` / `.` keys, with shortest-path reset |
 | 🧩 **Zero-conflict design** | Does not shadow `read_image`, `message.images`, `user.images`, Markdown images, or `present` cards |
-| ⚡ **Zero React coupling** | Pure DOM observation and enhancement; immune to host React major upgrades (`0.2.x` & `0.3.x`) |
+| ⚡ **Zero React coupling** | Pure DOM observation and enhancement; immune to host React major upgrades (`0.2.x–0.4.x`) |
 | 🌗 **Theme aware** | Uses dsh `--dsw-*` tokens for toolbar surfaces and focus rings, adapting to light/dark themes automatically |
 
 ### Controls
@@ -30,7 +30,7 @@ dsh `0.3.x` already ships native session thumbnails, context menus (copy image /
 
 ## Compatibility
 
-Built and verified against **dsh `0.3.0-rc.1`**, compatible with `0.2.x` and `0.3.x` (`engines.dsh: >=0.2.0-0 <0.4.0-0`). Pure browser-side client bundle.
+Verified against **dsh `0.4.0-rc.1`**, compatible with `0.2.x`–`0.4.x` (`engines.dsh: >=0.2.0-0 <0.5.0-0`). Pure browser-side client bundle.
 
 ## How it works
 
@@ -92,7 +92,7 @@ pnpm test        # node verify.mjs
 
 ```
 dsh-image-preview/
-├── package.json        # bundle metadata (engines.dsh: >=0.2.0-0 <0.4.0-0)
+├── package.json        # bundle metadata (engines.dsh: >=0.2.0-0 <0.5.0-0)
 ├── cordis.patch.yml    # registers client entry (id: ui-image-preview)
 ├── lib/
 │   ├── index.js        # host entry (empty — browser-only plugin)

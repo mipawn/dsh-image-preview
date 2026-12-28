@@ -3,7 +3,7 @@
  *
  * 校验三层契约：
  *   1) bundle 自注册契约（__ModuleLoader__.load、零 React 依赖、无失效 inject）
- *   2) Manifest 与 dsh 0.3.0-rc.1 兼容性校验（engines.dsh、cordis.patch.yml）
+ *   2) Manifest 与 dsh 0.4.0-rc.1 兼容性校验（engines.dsh、cordis.patch.yml）
  *   3) DOM 观察增强行为与清理契约：
  *        - 精准识别官方 ImageLightbox（不依赖 CSS module hash，不误伤其他 dialog）
  *        - 不改动 stage 自身子节点数量（工具条挂载到 backdrop）
@@ -318,9 +318,9 @@ assert.equal(typeof plugin.apply, "function", "factory 必须返回 apply()");
 assert.deepEqual(plugin.inject, [], "inject 应为空数组，避免强依赖已变更或未启用的服务");
 console.log("✅ 1/4 自注册契约通过 (零 React / 零外部依赖)");
 
-// ── 2) Manifest 与 0.3.0-rc.1 兼容校验 ──────────────────────────────────
+// ── 2) Manifest 与 0.4.0-rc.1 兼容校验 ──────────────────────────────────
 assert.equal(pkg.name, "dsh-image-preview");
-assert.ok(pkg.engines?.dsh?.includes("<0.4.0-0"), "engines.dsh 必须覆盖 0.3.x（例如 <0.4.0-0）");
+assert.ok(pkg.engines?.dsh?.includes("<0.5.0-0"), "engines.dsh 必须覆盖 0.4.x（例如 <0.5.0-0）");
 assert.ok(!pkg.peerDependencies?.react, "peerDependencies 不应再声明 react");
 assert.ok(patchYml.includes("name: 'dsh-image-preview'"), "cordis.patch.yml 必须指向 dsh-image-preview");
 console.log(`✅ 2/4 Manifest 校验通过 (name=${pkg.name}, version=${pkg.version}, engines.dsh="${pkg.engines.dsh}")`);
