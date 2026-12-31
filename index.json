@@ -47,6 +47,18 @@
       },
       "versions": [
         {
+          "version": "1.0.2",
+          "publishTimestamp": 1798704616,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/mipawn/dsh-image-preview",
+            "commit": "5fdf033dedd635604cffef3408876b71bdec931b"
+          },
+          "engines": {
+            "dsh": ">=0.2.0-0 <1.0.0-0"
+          }
+        },
+        {
           "version": "1.0.1",
           "publishTimestamp": 1798423420,
           "source": {
