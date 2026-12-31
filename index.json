@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Mipawn DSH Plugins",
+    "zh": "Mipawn DSH 插件索引"
+  },
+  "description": {
+    "en": "GitHub-hosted plugin index for mipawn DSH plugins.",
+    "zh": "由 GitHub 托管的 mipawn DSH 插件索引。"
+  },
+  "metadata": {
+    "categories": {
+      "ui": {
+        "title": {
+          "en": "UI Enhancement",
+          "zh": "界面增强"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-image-preview",
+      "title": {
+        "en": "Image Preview",
+        "zh": "图片预览增强"
+      },
+      "description": {
+        "en": "Enhance dsh official ImageLightbox with smooth zoom, pan, rotate, and keyboard shortcuts while keeping all native interactions intact.",
+        "zh": "无侵入增强 dsh 官方 ImageLightbox，支持平滑缩放、放大拖拽平移、连续旋转与快捷键，完整保留原生右键菜单与拖拽导出。"
+      },
+      "author": "mipawn",
+      "homepage": "https://github.com/mipawn/dsh-image-preview#readme",
+      "repository": {
+        "url": "https://github.com/mipawn/dsh-image-preview"
+      },
+      "metadata": {
+        "category": "ui",
+        "keywords": [
+          "dsh",
+          "image",
+          "lightbox",
+          "preview",
+          "zoom",
+          "rotate"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.0.1",
+          "publishTimestamp": 1798423420,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/mipawn/dsh-image-preview",
+            "commit": "d05a37f9ae41c5e92f21e3cb59596a456c4b7966"
+          },
+          "engines": {
+            "dsh": ">=0.2.0-0 <0.5.0-0"
+          }
+        }
+      ]
+    }
+  ]
+}

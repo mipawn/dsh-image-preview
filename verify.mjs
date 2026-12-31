@@ -1,9 +1,9 @@
 /**
  * dsh-image-preview self-check (零外部依赖).
  *
- * 校验三层契约：
+ * 校验四层契约：
  *   1) bundle 自注册契约（__ModuleLoader__.load、零 React 依赖、无失效 inject）
- *   2) Manifest 与 dsh 0.4.0-rc.1 兼容性校验（engines.dsh、cordis.patch.yml）
+ *   2) Manifest 与 dsh 0.2.x–0.9.x 兼容性校验（engines.dsh、cordis.patch.yml）
  *   3) DOM 观察增强行为与清理契约：
  *        - 精准识别官方 ImageLightbox（不依赖 CSS module hash，不误伤其他 dialog）
  *        - 不改动 stage 自身子节点数量（工具条挂载到 backdrop）
@@ -12,6 +12,7 @@
  *        - 双击切换 200%/100%、旋转角度连续累加不回绕、复位走最短路径
  *        - 快捷键 (+/-/0/,/.) 生效，不拦截 Escape/Tab，忽略组合键与输入/菜单焦点
  *        - Lightbox 卸载与插件 dispose 时彻底清理监听器、DOM 和 <style>
+ *   4) 根目录 index.json（DSH 插件市场索引 format 1）契约校验
  */
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
@@ -316,14 +317,14 @@ const plugin = loadedSpec.factory((id) => {
 });
 assert.equal(typeof plugin.apply, "function", "factory 必须返回 apply()");
 assert.deepEqual(plugin.inject, [], "inject 应为空数组，避免强依赖已变更或未启用的服务");
-console.log("✅ 1/4 自注册契约通过 (零 React / 零外部依赖)");
+console.log("✅ 1/5 自注册契约通过 (零 React / 零外部依赖)");
 
-// ── 2) Manifest 与 0.4.0-rc.1 兼容校验 ──────────────────────────────────
+// ── 2) Manifest 与 dsh 0.2.x–0.9.x 兼容校验 ─────────────────────────────
 assert.equal(pkg.name, "dsh-image-preview");
-assert.ok(pkg.engines?.dsh?.includes("<0.5.0-0"), "engines.dsh 必须覆盖 0.4.x（例如 <0.5.0-0）");
+assert.equal(pkg.engines?.dsh, ">=0.2.0-0 <1.0.0-0", "engines.dsh 必须覆盖 dsh 0.2.x–0.9.x");
 assert.ok(!pkg.peerDependencies?.react, "peerDependencies 不应再声明 react");
 assert.ok(patchYml.includes("name: 'dsh-image-preview'"), "cordis.patch.yml 必须指向 dsh-image-preview");
-console.log(`✅ 2/4 Manifest 校验通过 (name=${pkg.name}, version=${pkg.version}, engines.dsh="${pkg.engines.dsh}")`);
+console.log(`✅ 2/5 Manifest 校验通过 (name=${pkg.name}, version=${pkg.version}, engines.dsh="${pkg.engines.dsh}")`);
 
 // ── 3) DOM 精准识别、防误伤与交互测试 ───────────────────────────────────
 const harness = createDomHarness();
@@ -535,7 +536,7 @@ harness.doc.activeElement = null;
 lb.img.setAttribute("src", "blob:test-image-2");
 assert.equal(parseTransform(lb.img.style.transform).scale, 1, "src 改变时应复位视图");
 
-console.log("✅ 3/4 Lightbox DOM 增强、柔和灵敏度与交互契约通过");
+console.log("✅ 3/5 Lightbox DOM 增强、柔和灵敏度与交互契约通过");
 
 // ── 4) 生命周期卸载与彻底清理校验 ────────────────────────────────────────
 lb.backdrop.remove();
@@ -571,4 +572,64 @@ const lb3 = buildOfficialLightbox(harness.doc, "blob:test-image-4");
 harness.doc.body.appendChild(lb3.backdrop);
 assert.equal(lb3.backdrop.querySelector('[data-dip-toolbar="true"]').getAttribute("aria-label"), "Image tools");
 for (const fn of enCleanups.reverse()) fn();
-console.log("✅ 4/4 生命周期清理契约通过");
+console.log("✅ 4/5 生命周期清理契约通过");
+
+// ── 5) 纯 GitHub 插件索引 index.json (format 1) 契约校验 ───────────────
+const marketIndex = JSON.parse(readFileSync(path.join(root, "index.json"), "utf8"));
+const SEMVER_EXACT = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$/;
+const FULL_COMMIT_SHA = /^[0-9a-f]{40}$/;
+
+assert.equal(marketIndex.format, 1, "index.json format 必须为 1");
+assert.ok(
+  typeof marketIndex.title === "string"
+    ? marketIndex.title.trim() !== ""
+    : typeof marketIndex.title?.en === "string" && marketIndex.title.en.trim() !== "",
+  "index.json title 必须为非空字符串或包含 en 字段",
+);
+assert.ok(Array.isArray(marketIndex.plugins), "index.json plugins 必须是数组");
+
+const indexEntry = marketIndex.plugins.find((item) => item.name === pkg.name);
+assert.ok(indexEntry, `index.json 必须包含插件条目 ${pkg.name}`);
+
+const repoUrl = new URL(indexEntry.repository?.url);
+assert.equal(repoUrl.protocol, "https:", "repository.url 必须使用 https:");
+assert.equal(repoUrl.username, "", "repository.url 不能包含凭据");
+assert.equal(repoUrl.password, "", "repository.url 不能包含凭据");
+assert.equal(repoUrl.search, "", "repository.url 不能包含 query");
+assert.equal(repoUrl.hash, "", "repository.url 不能包含 fragment");
+
+if (indexEntry.metadata?.category !== undefined) {
+  assert.ok(
+    marketIndex.metadata?.categories && Object.hasOwn(marketIndex.metadata.categories, indexEntry.metadata.category),
+    `metadata.category "${indexEntry.metadata.category}" 必须在顶层 metadata.categories 中声明`,
+  );
+}
+
+assert.ok(Array.isArray(indexEntry.versions) && indexEntry.versions.length > 0, "versions 必须为非空数组");
+const seenVersions = new Set();
+for (const ver of indexEntry.versions) {
+  assert.match(ver.version, SEMVER_EXACT, `非法 SemVer 版本: ${ver.version}`);
+  assert.ok(!seenVersions.has(ver.version), `重复版本: ${ver.version}`);
+  seenVersions.add(ver.version);
+  assert.ok(
+    Number.isInteger(ver.publishTimestamp) && ver.publishTimestamp >= 0 && ver.publishTimestamp < 1e11,
+    `非法 publishTimestamp: ${ver.publishTimestamp}`,
+  );
+  assert.equal(ver.source?.type, "git", "source.type 必须为 git");
+  const srcUrl = new URL(ver.source?.url);
+  assert.equal(srcUrl.protocol, "https:", "source.url 必须使用 https:");
+  assert.equal(srcUrl.href, ver.source.url, "source.url 必须为规范 URL");
+  assert.equal(srcUrl.username, "", "source.url 不能包含凭据");
+  assert.equal(srcUrl.password, "", "source.url 不能包含凭据");
+  assert.equal(srcUrl.search, "", "source.url 不能包含 query");
+  assert.equal(srcUrl.hash, "", "source.url 不能包含 fragment");
+  assert.ok(!/\.(?:tgz|tar\.gz)$/i.test(srcUrl.pathname), "source.url 不能指向 tarball");
+  assert.match(ver.source?.commit, FULL_COMMIT_SHA, `source.commit 必须是 40 位小写 SHA: ${ver.source?.commit}`);
+  if (ver.engines?.dsh !== undefined) {
+    assert.ok(
+      typeof ver.engines.dsh === "string" && ver.engines.dsh.trim() !== "" && !ver.engines.dsh.startsWith("workspace:"),
+      `非法 engines.dsh: ${ver.engines.dsh}`,
+    );
+  }
+}
+console.log(`✅ 5/5 插件索引契约通过 (format=1, versions=${indexEntry.versions.map((v) => v.version).join(", ")})`);

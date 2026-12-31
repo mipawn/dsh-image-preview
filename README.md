@@ -15,7 +15,7 @@ dsh `0.3.x / 0.4.x` already ships native session thumbnails, context menus (copy
 | ✋ **Pan while zoomed** | Drag with the primary mouse button when magnified; keeps native drag-out at 100% and never intercepts right-clicks (native context menu stays intact) |
 | ↻ **90° rotation** | Toolbar ↺ / ↻ buttons or `,` / `.` keys, with shortest-path reset |
 | 🧩 **Zero-conflict design** | Does not shadow `read_image`, `message.images`, `user.images`, Markdown images, or `present` cards |
-| ⚡ **Zero React coupling** | Pure DOM observation and enhancement; immune to host React major upgrades (`0.2.x–0.4.x`) |
+| ⚡ **Zero React coupling** | Pure DOM observation and enhancement; immune to host React major upgrades (`0.2.x–0.9.x`) |
 | 🌗 **Theme aware** | Uses dsh `--dsw-*` tokens for toolbar surfaces and focus rings, adapting to light/dark themes automatically |
 
 ### Controls
@@ -30,7 +30,7 @@ dsh `0.3.x / 0.4.x` already ships native session thumbnails, context menus (copy
 
 ## Compatibility
 
-Verified against **dsh `0.4.0-rc.1`**, compatible with `0.2.x`–`0.4.x` (`engines.dsh: >=0.2.0-0 <0.5.0-0`). Pure browser-side client bundle.
+Verified against **dsh `0.4.0-rc.1`**, compatible with `0.2.x`–`0.9.x` (`engines.dsh: >=0.2.0-0 <1.0.0-0`). Pure browser-side client bundle.
 
 ## How it works
 
@@ -53,7 +53,18 @@ dsh uses separate profiles for the desktop app and CLI web:
 - **Desktop app:** `~/.dsh/profiles/desktop`
 - **CLI web:** `~/.dsh/profiles/web`
 
-### Desktop app
+### Recommended: DSH Discover (GitHub index, no npm required)
+
+This repository ships a format-1 [`index.json`](./index.json) at its root so dsh can install and update pinned commits straight from GitHub without publishing to npm.
+
+1. Open **Plugins → Discover** in dsh and add the index source:
+   - Repository URL: `https://github.com/mipawn/dsh-image-preview`
+   - Or raw JSON URL: `https://raw.githubusercontent.com/mipawn/dsh-image-preview/main/index.json`
+2. Install **Image Preview (`dsh-image-preview`)** from the index, enable it, and restart dsh.
+
+> If you previously installed an unpinned `github:mipawn/dsh-image-preview`, reinstall once from the Discover index so the dependency is pinned to a full commit SHA; every subsequent release can then be upgraded with a single click on **Update**.
+
+### Desktop app (CLI)
 
 Open the in-app **Plugins** page, install `mipawn/dsh-image-preview` from GitHub, enable the bundle, and restart the app. Or quit the app first and run:
 
@@ -80,24 +91,33 @@ pnpm add link:/path/to/dsh-image-preview
 
 Add `"dsh-image-preview"` to `dsh.profile.bundles`, restart, and refresh.
 
-## Development
+## Development & release
 
 ```sh
-pnpm test        # node verify.mjs
+pnpm test          # node verify.mjs
+pnpm run index:update   # write HEAD commit SHA & timestamp into index.json
 ```
 
-`verify.mjs` has zero external dependencies and uses a built-in DOM + `MutationObserver` harness to verify registration, manifest compatibility, structural matching, gentle wheel/pinch sensitivity, left-drag pan + right-click preservation, rotation/shortcuts, and lifecycle cleanup.
+`verify.mjs` has zero external dependencies and uses a built-in DOM + `MutationObserver` harness to verify registration, manifest compatibility, structural matching, gentle wheel/pinch sensitivity, left-drag pan + right-click preservation, rotation/shortcuts, lifecycle cleanup, and the root `index.json` format-1 contract.
+
+### Release steps (pure GitHub index)
+
+1. Bump `version` in `package.json`, run `pnpm test`, commit, tag (`git tag vX.Y.Z`), and push (`git push origin main vX.Y.Z`).
+2. Run `pnpm run index:update` to record the committed SHA, Unix timestamp, and `engines.dsh` into `index.json`, commit `index.json`, and `git push origin main`.
 
 ## Files
 
 ```
 dsh-image-preview/
-├── package.json        # bundle metadata (engines.dsh: >=0.2.0-0 <0.5.0-0)
-├── cordis.patch.yml    # registers client entry (id: ui-image-preview)
+├── package.json             # bundle metadata (engines.dsh: >=0.2.0-0 <1.0.0-0)
+├── index.json               # DSH format-1 GitHub plugin index
+├── cordis.patch.yml         # registers client entry (id: ui-image-preview)
 ├── lib/
-│   ├── index.js        # host entry (empty — browser-only plugin)
-│   └── client.js       # browser: official ImageLightbox enhancement
-└── verify.mjs          # zero-dependency self-check
+│   ├── index.js             # host entry (empty — browser-only plugin)
+│   └── client.js            # browser: official ImageLightbox enhancement
+├── scripts/
+│   └── update-index.mjs     # zero-dependency index.json updater
+└── verify.mjs               # zero-dependency self-check
 ```
 
 ## License
